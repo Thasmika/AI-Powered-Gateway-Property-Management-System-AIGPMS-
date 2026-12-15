@@ -604,8 +604,8 @@ if __name__ == "__main__":
         seed_dummy_data(db)
 
         print("\n[DONE] Open http://localhost:5173 and log in to see the data.")
-        print("   MD login:         md@aigpms.com / MDPass123!")
-        print("   Accountant login: accountant@aigpms.com / AccountantPass123!")
+        print("   MD login:         md@aigpms.com")
+        print("   Accountant login: accountant@aigpms.com")
     except Exception as e:
         db.rollback()
         print(f"\n[ERROR] Error: {e}")

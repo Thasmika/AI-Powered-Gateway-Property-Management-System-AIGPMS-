@@ -1,3 +1,6 @@
+import os
+import secrets
+
 from sqlalchemy.orm import Session
 from app.models.auth import Role, User
 from app.core import security
@@ -29,37 +32,31 @@ def init_db(db: Session) -> None:
     users_data = [
         {
             "email": "md@aigpms.com",
-            "password": "MDPass123!",
             "name": "Saeed Al-Mansoori",
             "role": "Managing Director"
         },
         {
             "email": "accountant@aigpms.com",
-            "password": "AccountantPass123!",
             "name": "Jane Miller",
             "role": "Accountant"
         },
         {
             "email": "supervisor@aigpms.com",
-            "password": "SupervisorPass123!",
             "name": "Rajesh Kumar",
             "role": "Camp Supervisor"
         },
         {
             "email": "maintenance@aigpms.com",
-            "password": "MaintenancePass123!",
             "name": "John Doe",
             "role": "Maintenance Staff"
         },
         {
             "email": "admin@aigpms.com",
-            "password": "AdminPass123!",
             "name": "System Admin",
             "role": "Administrator"
         },
         {
             "email": "aiadmin@aigpms.com",
-            "password": "AIAdminPass123!",
             "name": "AI System Admin",
             "role": "AI Administrator"
         }
@@ -69,9 +66,11 @@ def init_db(db: Session) -> None:
         user = db.query(User).filter(User.email == u_data["email"]).first()
         if not user:
             role = role_objs[u_data["role"]]
+            # Never a fixed password: anyone with the source code could read it.
+            password = os.getenv("SEED_USER_PASSWORD") or secrets.token_urlsafe(12)
             user = User(
                 email=u_data["email"],
-                password_hash=security.get_password_hash(u_data["password"]),
+                password_hash=security.get_password_hash(password),
                 full_name=u_data["name"],
                 role_id=role.role_id,
                 status="Active"
@@ -79,6 +78,8 @@ def init_db(db: Session) -> None:
             db.add(user)
             db.commit()
             db.refresh(user)
+            if not os.getenv("SEED_USER_PASSWORD"):
+                print(f"[init_db] Created {user.email} with password: {password}")
 
     # 3. Seed Master Data (UAE banks, emirates, categories, templates)
     print("[init_db] Seeding master data...")

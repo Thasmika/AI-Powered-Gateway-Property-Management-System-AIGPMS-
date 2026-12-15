@@ -10,7 +10,6 @@ import {
   Typography,
   Alert,
   CircularProgress,
-  Chip
 } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ApartmentIcon from '@mui/icons-material/Apartment';
@@ -64,12 +63,6 @@ const Login: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleShortcutClick = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setError(null);
   };
 
   return (
@@ -217,39 +210,6 @@ const Login: React.FC = () => {
                 )}
               </Button>
             </form>
-
-            {/* Role Shortcuts (Demo Panel) */}
-            <Box className="mt-4 pt-4 border-t border-white/5">
-              <Typography variant="caption" className="text-indigo-400 uppercase font-semibold block mb-2 tracking-wider">
-                Select a Role Profile (Quick Demo Link)
-              </Typography>
-              <Box className="flex flex-wrap gap-2">
-                <Chip
-                  label="Managing Director"
-                  onClick={() => handleShortcutClick('md@aigpms.com', 'MDPass123!')}
-                  size="small"
-                  className="bg-indigo-950/40 text-indigo-300 hover:bg-indigo-900/60 border border-indigo-900/50 cursor-pointer animate-pulse"
-                />
-                <Chip
-                  label="Accountant"
-                  onClick={() => handleShortcutClick('accountant@aigpms.com', 'AccountantPass123!')}
-                  size="small"
-                  className="bg-cyan-950/40 text-cyan-300 hover:bg-cyan-900/60 border border-cyan-900/50 cursor-pointer"
-                />
-                <Chip
-                  label="Camp Supervisor"
-                  onClick={() => handleShortcutClick('supervisor@aigpms.com', 'SupervisorPass123!')}
-                  size="small"
-                  className="bg-slate-900/50 text-slate-300 hover:bg-slate-800/60 border border-slate-800/80 cursor-pointer"
-                />
-                <Chip
-                  label="Maintenance Staff"
-                  onClick={() => handleShortcutClick('maintenance@aigpms.com', 'MaintenancePass123!')}
-                  size="small"
-                  className="bg-slate-900/50 text-slate-300 hover:bg-slate-800/60 border border-slate-800/80 cursor-pointer"
-                />
-              </Box>
-            </Box>
           </Card>
         </div>
       </div>

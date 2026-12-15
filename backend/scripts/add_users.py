@@ -19,13 +19,13 @@ def create_users():
     users_data = [
         {
             "email": "ahmed@gatewaygulf.ae",
-            "password": "Gateway",
+            "password": os.environ["NEW_USER_PASSWORD"],
             "name": "Ahmed",
             "role": admin_role
         },
         {
             "email": "raman@gatewaygulf.ae",
-            "password": "Gateway",
+            "password": os.environ["NEW_USER_PASSWORD"],
             "name": "Raman",
             "role": admin_role
         }

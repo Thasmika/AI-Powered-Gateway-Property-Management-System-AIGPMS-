@@ -117,6 +117,8 @@ def migrate_bank_ledger(engine: Engine) -> None:
 
 
 def run_startup_migrations(engine: Engine) -> None:
+    # Sign-in depends on this column, so a failure here must stop the start-up.
+    _add_column_if_missing(engine, "users", "password_changed_at", "TIMESTAMP")
     try:
         migrate_payment_voucher_links(engine)
     except Exception:  # never block app startup on a migration problem

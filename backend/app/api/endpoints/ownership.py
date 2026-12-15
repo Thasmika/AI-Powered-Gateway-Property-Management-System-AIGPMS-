@@ -18,7 +18,16 @@ router = APIRouter()
 
 @router.get("/legal-owners", response_model=List[LegalOwnerResponse])
 def get_legal_owners(db: Session = Depends(get_db), current_user = Depends(get_current_active_user)):
-    return db.query(LegalOwner).all()
+    owners = db.query(LegalOwner).all()
+    if current_user.role.role_name == "Camp Supervisor":
+        # Needed only to pick a landlord on a contract: no ID, contact or bank details.
+        return [
+            LegalOwnerResponse.model_validate(o).model_copy(update={
+                "id_number": None, "id_type": None, "nationality": None, "email": None, "phone": None,
+                "address": None, "bank_id": None, "bank_account_name": None, "bank_account_number": None,
+            }) for o in owners
+        ]
+    return owners
 
 @router.post("/legal-owners", response_model=LegalOwnerResponse, status_code=status.HTTP_201_CREATED)
 def create_legal_owner(owner_in: LegalOwnerCreate, db: Session = Depends(get_db), current_user = Depends(get_current_active_user)):

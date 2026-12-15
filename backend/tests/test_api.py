@@ -91,7 +91,7 @@ def auth_token(setup_db):
     """Module-scoped auth token — explicitly depends on setup_db to ensure ordering."""
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "md@aigpms.com", "password": "MDPass123!"}
+        json={"email": "md@aigpms.com", "password": "Seeded-Test-Pass-1"}
     )
     assert response.status_code == 200, f"Login failed: {response.text}"
     return response.json()["access_token"]

@@ -2,7 +2,7 @@ import os
 from sqlalchemy import create_engine, MetaData, text
 from sqlalchemy.orm import sessionmaker
 
-db_url = "postgresql://postgres:SuperSecretPassword123!@aigpms-staging-db.cnc80m06mi0f.eu-north-1.rds.amazonaws.com:5432/aigpms_db"
+db_url = os.environ["DATABASE_URL"]
 engine = create_engine(db_url)
 metadata = MetaData()
 metadata.reflect(bind=engine)

@@ -173,7 +173,7 @@ def create_pdc_issued(
 def approve_pdc_issued(
     pdc_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["Managing Director"]))
+    current_user: User = Depends(require_roles(["Managing Director", "Administrator"]))
 ):
     pdc = db.query(PDCIssued).filter(PDCIssued.pdc_issued_id == pdc_id).first()
     if not pdc:

@@ -31,7 +31,7 @@ import ChatIcon from '@mui/icons-material/Chat';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import LogoutIcon from '@mui/icons-material/Logout';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import LockResetIcon from '@mui/icons-material/LockReset';
 import AssignmentIcon from '@mui/icons-material/Assignment';        // Title Deed
 import MoneyOffIcon from '@mui/icons-material/MoneyOff';            // PDC Received
 import PaymentIcon from '@mui/icons-material/Payment';              // PDC Issued
@@ -43,6 +43,7 @@ import SettingsIcon from '@mui/icons-material/Settings';              // Admin
 import HomeWorkIcon from '@mui/icons-material/HomeWork';              // Unit Register
 import AssessmentIcon from '@mui/icons-material/Assessment';         // Reports
 import AlertBell from './AlertBell';
+import ChangePasswordDialog from './ChangePasswordDialog';
 
 const drawerWidth = 260;
 
@@ -52,6 +53,7 @@ const MainLayout: React.FC = () => {
   const location = useLocation();
   const [open, setOpen] = useState(true);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   const toggleDrawer = () => {
     setOpen(!open);
@@ -194,13 +196,14 @@ const MainLayout: React.FC = () => {
                 SIGNED IN AS
                 <span className="block font-bold text-slate-200">{user?.email}</span>
               </MenuItem>
-              <MenuItem onClick={handleProfileMenuClose} className="flex gap-2 text-slate-200 text-sm hover:bg-white/5 mt-1">
-                <AccountCircleIcon sx={{ fontSize: 18 }} /> Profile Settings
+              <MenuItem onClick={() => { handleProfileMenuClose(); setPasswordOpen(true); }} className="flex gap-2 text-slate-200 text-sm hover:bg-white/5 mt-1">
+                <LockResetIcon sx={{ fontSize: 18 }} /> Change password
               </MenuItem>
               <MenuItem onClick={handleLogout} className="flex gap-2 text-red-400 text-sm hover:bg-red-950/20">
                 <LogoutIcon sx={{ fontSize: 18 }} /> Logout
               </MenuItem>
             </Menu>
+            <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
           </Box>
         </Toolbar>
       </AppBar>

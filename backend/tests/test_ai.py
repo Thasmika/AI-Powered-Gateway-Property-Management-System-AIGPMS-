@@ -44,7 +44,7 @@ client = TestClient(app)
 def get_auth_token():
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "md@aigpms.com", "password": "MDPass123!"}
+        json={"email": "md@aigpms.com", "password": "Seeded-Test-Pass-1"}
     )
     if response.status_code == 200:
         return response.json()["access_token"]

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
-import api from "../../services/api";
+import api, { API_BASE_URL } from "../../services/api";
 import { chequeBalanceText } from "../../services/bankLedger";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
@@ -187,7 +187,6 @@ const PDCReceivedDetail: React.FC = () => {
     </Box>
   );
 
-  const backendBaseUrl = (import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1").replace("/api/v1", "");
   const statusColor = statusColors[pdc.status] || "#6366f1";
 
   return (
@@ -322,7 +321,7 @@ const PDCReceivedDetail: React.FC = () => {
         <Divider sx={{ borderColor: "rgba(255,255,255,0.07)", mb: 2 }} />
         <Stack direction="row" alignItems="center" spacing={2}>
           {pdc.attachment_path ? (
-            <a href={`${backendBaseUrl}${pdc.attachment_path}`} target="_blank" rel="noopener noreferrer"
+            <a href={`${API_BASE_URL}${pdc.attachment_path}`} target="_blank" rel="noopener noreferrer"
               style={{ color: "#a5b4fc", textDecoration: "underline", fontSize: 14 }}>
               View Uploaded Document
             </a>

@@ -25,6 +25,15 @@ def list_tenants(
 ):
     """List all tenants."""
     tenants = db.query(Tenant).order_by(Tenant.full_name.asc(), Tenant.trade_name.asc()).offset(skip).limit(limit).all()
+    if current_user.role.role_name == "Maintenance Staff":
+        # Needed only to pick a tenant on a ticket and call them: no ID, passport or documents.
+        return [
+            TenantOut.model_validate(t).model_copy(update={
+                "id_number": None, "id_type": None, "id_expiry": None, "passport_number": None,
+                "passport_expiry_date": None, "nationality": None, "email": None, "address": None,
+                "employer": None, "emergency_contact": None, "notes": None, "documents": [],
+            }) for t in tenants
+        ]
     return tenants
 
 

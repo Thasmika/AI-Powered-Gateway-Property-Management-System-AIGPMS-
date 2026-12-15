@@ -14,7 +14,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import SaveIcon from '@mui/icons-material/Save';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../services/api';
+import api, { getFileUrl } from '../../services/api';
 import { formatDateTime } from '../../utils/dateUtils';
 import PdfExportButton from '../../components/PdfExportButton';
 
@@ -362,7 +362,7 @@ const MaintenanceTicketDetail: React.FC = () => {
                     <TableCell>
                       <Button
                         size="small"
-                        href={`/uploads/${doc.file_path}`}
+                        href={getFileUrl(doc.file_path)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

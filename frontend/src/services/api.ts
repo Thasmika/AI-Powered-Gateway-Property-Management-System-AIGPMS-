@@ -12,6 +12,8 @@ export const getFileUrl = (filePath: string | null | undefined): string => {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  // Lets the browser keep the cookie that opens uploaded files.
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },

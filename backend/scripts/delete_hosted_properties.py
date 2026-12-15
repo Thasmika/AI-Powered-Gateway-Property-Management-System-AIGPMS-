@@ -3,7 +3,8 @@ import sys
 from sqlalchemy.exc import ProgrammingError
 
 # Override DATABASE_URL before anything else to ensure we connect to the hosted DB
-os.environ["DATABASE_URL"] = "postgresql://postgres:SuperSecretPassword123!@aigpms-staging-db.cnc80m06mi0f.eu-north-1.rds.amazonaws.com:5432/aigpms_db"
+if not os.environ.get("DATABASE_URL"):
+    raise SystemExit("Set DATABASE_URL first")
 
 sys.path.insert(0, '/var/www/aigpms/backend')
 

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, and_, or_
 
 from app.api import deps
+from app.core.permissions import OFFICE
 from app.models.auth import User
 from app.models.property import Property, PropertyUnit, PropertyValuation, PropertyAcquisitionCost
 from app.models.tenant import Tenant, Lease, LeaseVersion, LeasePaymentSchedule
@@ -96,17 +97,8 @@ RECEIVED_ACTIVE = ["Received", "Under Custody", "Held"]
 # Core Query Engine — covers all 15 PM queries + general queries
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _process_query(prompt: str, db: Session, current_user: User):
-    """
-    Keyword-based RAG engine that covers all 15 PM-required queries.
-    Returns (answer_parts, data_summary, suggested_actions).
-    """
-    pl = prompt.lower().strip()
-    answer_parts = []
-    data_summary = {}
-    suggested_actions = []
-    today = _today()
-
+def _answer_finance_questions(pl, today, db: Session, answer_parts: list, data_summary: dict, suggested_actions: list):
+    """Cheque (PDC) and investment questions. Adds to the three result collections."""
     # ── PDC QUERY 1: Cheques due this week ──────────────────────────────────
     if any(k in pl for k in ["due this week", "due next week", "cheques due", "pdcs due this week"]):
         week_end = _week_end()
@@ -220,7 +212,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (f"\n**Details:**\n{rows}" if rows else "\n_All leases have full cheque coverage._")
             )
         except Exception as e:
-            answer_parts.append(f"⚠️ **Cheque Coverage:** Unable to compute — {str(e)}")
+            answer_parts.append(f"⚠️ **Cheque Coverage:** Unable to calculate this right now.")
         suggested_actions.extend(["View Lease Register", "Request Missing Cheques"])
 
     # ── PDC QUERY 5: Expected PDC collection next month ──────────────────────
@@ -301,7 +293,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
             else:
                 answer_parts.append("🏦 **Bank Accounts:** No outstanding issued PDC commitments found.")
         except Exception as e:
-            answer_parts.append(f"🏦 **Bank Commitment:** {str(e)}")
+            answer_parts.append(f"🏦 **Bank Commitment:** Unable to calculate this right now.")
         suggested_actions.extend(["View PDC Issued Register", "Cheque Book Register"])
 
     # ── PDC QUERY 8: PDCs issued to financial institutions ───────────────────
@@ -348,7 +340,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (f"\n**Details:**\n{rows}" if rows else "\n_No cheques currently linked to loan instalments._")
             )
         except Exception as e:
-            answer_parts.append(f"🏠 **Loan-linked PDCs:** {str(e)}")
+            answer_parts.append(f"🏠 **Loan-linked PDCs:** Unable to calculate this right now.")
         suggested_actions.extend(["View Loan Register", "PDC Issued Register"])
 
     # ── INVESTMENT QUERY 1: Highest capital appreciation ────────────────────
@@ -398,7 +390,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (rows if rows else "_No valuation data available._")
             )
         except Exception as e:
-            answer_parts.append(f"📈 **Appreciation Query:** {str(e)}")
+            answer_parts.append(f"📈 **Appreciation Query:** Unable to calculate this right now.")
         suggested_actions.extend(["View Investment Dashboard", "Capital Appreciation Report"])
 
     # ── INVESTMENT QUERY 2: Total portfolio value ─────────────────────────────
@@ -435,7 +427,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 f"- Unrealized Gain: AED {(total_market - acq):+,.2f}"
             )
         except Exception as e:
-            answer_parts.append(f"🌍 **Portfolio Value:** {str(e)}")
+            answer_parts.append(f"🌍 **Portfolio Value:** Unable to calculate this right now.")
         suggested_actions.extend(["View Investment Dashboard", "Portfolio Report"])
 
     # ── INVESTMENT QUERY 3: Rental yield vs capital appreciation ─────────────
@@ -495,7 +487,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (rows_str if rows_str else "_No data available._")
             )
         except Exception as e:
-            answer_parts.append(f"📊 **Yield vs Appreciation:** {str(e)}")
+            answer_parts.append(f"📊 **Yield vs Appreciation:** Unable to calculate this right now.")
         suggested_actions.extend(["View Investment Dashboard", "Rental Yield Report"])
 
     # ── INVESTMENT QUERY 4: Underperforming properties ───────────────────────
@@ -548,7 +540,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (rows_str if rows_str else "\n_All properties are performing above thresholds._")
             )
         except Exception as e:
-            answer_parts.append(f"📉 **Underperforming:** {str(e)}")
+            answer_parts.append(f"📉 **Underperforming:** Unable to calculate this right now.")
         suggested_actions.extend(["View Investment Dashboard", "Profitability Report"])
 
     # ── INVESTMENT QUERY 5: Retain for 5 more years ──────────────────────────
@@ -594,7 +586,7 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (rows_str if rows_str else "\n_Insufficient valuation data to make recommendations._")
             )
         except Exception as e:
-            answer_parts.append(f"🎯 **Retention Analysis:** {str(e)}")
+            answer_parts.append(f"🎯 **Retention Analysis:** Unable to calculate this right now.")
         suggested_actions.extend(["Investment Dashboard", "Capital Appreciation Report"])
 
     # ── INVESTMENT QUERY 6: Loans near LTV threshold ─────────────────────────
@@ -619,8 +611,24 @@ def _process_query(prompt: str, db: Session, current_user: User):
                 + (rows_str if rows_str else "\n_All loans are within acceptable LTV limits._")
             )
         except Exception as e:
-            answer_parts.append(f"⚠️ **LTV Analysis:** {str(e)}")
+            answer_parts.append(f"⚠️ **LTV Analysis:** Unable to calculate this right now.")
         suggested_actions.extend(["View Loan Register", "Loan Outstanding Report"])
+
+
+def _process_query(prompt: str, db: Session, current_user: User):
+    """
+    Keyword-based RAG engine that covers all 15 PM-required queries.
+    Returns (answer_parts, data_summary, suggested_actions).
+    """
+    pl = prompt.lower().strip()
+    answer_parts = []
+    data_summary = {}
+    suggested_actions = []
+    today = _today()
+
+    # Cheques, bank accounts, loans and investments are for office roles only.
+    if current_user.role.role_name in OFFICE:
+        _answer_finance_questions(pl, today, db, answer_parts, data_summary, suggested_actions)
 
     # ── GENERAL: Property portfolio overview ─────────────────────────────────
     if any(k in pl for k in ["property", "portfolio", "unit", "building", "real estate", "occupancy"]) and not answer_parts:

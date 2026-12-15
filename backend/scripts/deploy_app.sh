@@ -37,7 +37,7 @@ User=ubuntu
 Group=www-data
 WorkingDirectory=/var/www/aigpms/backend
 Environment="PATH=/var/www/aigpms/backend/venv/bin"
-ExecStart=/var/www/aigpms/backend/venv/bin/gunicorn -w 4 -k uvicorn.workers.UvicornWorker app.main:app --bind 0.0.0.0:8000
+ExecStart=/var/www/aigpms/backend/venv/bin/gunicorn -w 4 -k uvicorn.workers.UvicornWorker app.main:app --bind 127.0.0.1:8000
 
 [Install]
 WantedBy=multi-user.target

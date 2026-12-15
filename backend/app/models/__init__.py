@@ -4,7 +4,7 @@ with the metadata before create_all() or Alembic migrations run.
 """
 
 # Authentication & User Management
-from app.models.auth import Role, User, AuditLog  # noqa: F401
+from app.models.auth import Role, User, AuditLog, LoginAttempt  # noqa: F401
 
 # Property Master & Title Deed
 from app.models.property import (  # noqa: F401

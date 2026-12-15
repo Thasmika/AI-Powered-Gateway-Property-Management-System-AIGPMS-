@@ -20,6 +20,8 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (token: string, roleName: string, fullName: string) => Promise<void>;
+  /** Swap in a new token for the same user without reloading the page. */
+  replaceToken: (token: string) => void;
   logout: () => void;
 }
 
@@ -63,7 +65,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await fetchCurrentUser();
   };
 
+  const replaceToken = (newToken: string) => {
+    localStorage.setItem('aigpms_token', newToken);
+    setToken(newToken);
+  };
+
   const logout = () => {
+    api.post('/auth/logout').catch(() => undefined); // removes the uploaded-files cookie
     localStorage.removeItem('aigpms_token');
     localStorage.removeItem('aigpms_role');
     localStorage.removeItem('aigpms_name');
@@ -75,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, role, token, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, role, token, isLoading, login, replaceToken, logout }}>
       {children}
     </AuthContext.Provider>
   );

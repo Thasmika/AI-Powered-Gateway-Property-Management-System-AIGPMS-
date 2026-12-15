@@ -139,7 +139,7 @@ def provision_resources():
 
     # 4. Provision RDS PostgreSQL
     db_identifier = 'aigpms-staging-db'
-    db_password = 'SuperSecretPassword123!'  # In reality, this should be generated or prompted
+    db_password = os.environ['AIGPMS_DB_PASSWORD']  # In reality, this should be generated or prompted
     print(f"Launching RDS PostgreSQL instance '{db_identifier}'...")
     try:
         rds_response = rds_client.create_db_instance(

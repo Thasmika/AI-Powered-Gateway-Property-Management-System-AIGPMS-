@@ -54,7 +54,7 @@ client = TestClient(app)
 def test_login_success():
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "md@aigpms.com", "password": "MDPass123!"}
+        json={"email": "md@aigpms.com", "password": "Seeded-Test-Pass-1"}
     )
     assert response.status_code == 200
     data = response.json()
@@ -75,7 +75,7 @@ def test_login_failed_wrong_password():
 def test_login_failed_non_existent_user():
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "notexist@aigpms.com", "password": "MDPass123!"}
+        json={"email": "notexist@aigpms.com", "password": "Seeded-Test-Pass-1"}
     )
     assert response.status_code == 400
 
@@ -84,7 +84,7 @@ def test_get_me_success():
     # Login first
     login_response = client.post(
         "/api/v1/auth/login",
-        json={"email": "md@aigpms.com", "password": "MDPass123!"}
+        json={"email": "md@aigpms.com", "password": "Seeded-Test-Pass-1"}
     )
     token = login_response.json()["access_token"]
 
