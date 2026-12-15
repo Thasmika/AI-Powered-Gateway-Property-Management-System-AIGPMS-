@@ -1,6 +1,13 @@
 #!/bin/bash
 set -e
 
+# This script is only for a NEW, empty server. It deletes the whole backend folder, which on the
+# live server holds the database and every uploaded document. Use deploy.ps1 for updates.
+if [ -e /var/www/aigpms/backend/aigpms.db ] || [ -d /var/www/aigpms/backend/uploads ]; then
+    echo "STOPPED: this server already has AIGPMS data. Nothing was changed. Use deploy.ps1 for updates."
+    exit 1
+fi
+
 echo "Ensuring unzip is installed..."
 sudo apt-get install -y unzip
 
