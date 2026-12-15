@@ -8,8 +8,9 @@ from app.database.session import get_db
 from app.api.deps import get_current_active_user, require_roles
 from app.models.auth import User
 from app.models.pdc import (
-    PDCReceived, PDCReceivedStatusHistory, ChequeReturn, ChequeReplacement
+    PDCReceived, PDCReceivedStatusHistory, ChequeReturn, ChequeReplacement, BankAccount
 )
+from app.services.bank_ledger import match_account_id
 from app.schemas.pdc import (
     PDCReceivedResponse, PDCStatusUpdate, ChequeReturnCreate, ChequeReplacementCreate, PDCReceivedUpdate
 )
@@ -264,6 +265,7 @@ def deposit_pdc(
     pdc.deposited_at = datetime.utcnow()
     if update_data.deposit_bank_account:
         pdc.deposit_bank_account = update_data.deposit_bank_account
+        pdc.deposit_bank_account_id = match_account_id(db.query(BankAccount).all(), update_data.deposit_bank_account)
         
     log_status_change(db, pdc, "Deposited", update_data.reason or "Deposited to bank", current_user.user_id, update_data.notes)
     

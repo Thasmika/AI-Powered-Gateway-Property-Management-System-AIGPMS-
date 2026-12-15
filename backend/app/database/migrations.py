@@ -89,6 +89,33 @@ def migrate_expense_voucher_links(engine: Engine) -> None:
             log.info("Linked %d payment vouchers to expenses via payment_voucher_ref", len(rows))
 
 
+def migrate_bank_ledger(engine: Engine) -> None:
+    """Add bank-balance columns and link past cheque deposits to their bank account."""
+    _add_column_if_missing(engine, "bank_accounts", "opening_balance", "NUMERIC(16, 2)")
+    _add_column_if_missing(engine, "bank_accounts", "opening_balance_date", "DATE")
+    _add_column_if_missing(engine, "pdc_received", "deposit_bank_account_id", "VARCHAR(36)")
+    _add_column_if_missing(engine, "rental_receipt_payment_lines", "bank_account_id", "VARCHAR(36)")
+
+    # Deposits were saved as "name, number, IBAN, bank" text; the account number identifies the account.
+    with engine.begin() as conn:
+        rows = conn.execute(text(
+            "SELECT pdc_received_id, deposit_bank_account FROM pdc_received "
+            "WHERE deposit_bank_account_id IS NULL AND deposit_bank_account IS NOT NULL"
+        )).fetchall()
+        if not rows:
+            return
+        accounts = conn.execute(text("SELECT account_id, account_number FROM bank_accounts")).fetchall()
+        linked = 0
+        for pdc_id, deposit_text in rows:
+            parts = {p.strip() for p in deposit_text.split(",")}
+            found = [aid for aid, number in accounts if number.strip() in parts]
+            if len(found) == 1:
+                conn.execute(text("UPDATE pdc_received SET deposit_bank_account_id = :aid WHERE pdc_received_id = :pid"),
+                             {"aid": found[0], "pid": pdc_id})
+                linked += 1
+        log.info("Linked %d of %d cheque deposits to bank accounts", linked, len(rows))
+
+
 def run_startup_migrations(engine: Engine) -> None:
     try:
         migrate_payment_voucher_links(engine)
@@ -98,3 +125,7 @@ def run_startup_migrations(engine: Engine) -> None:
         migrate_expense_voucher_links(engine)
     except Exception:
         log.exception("Expense ↔ payment voucher link migration failed")
+    try:
+        migrate_bank_ledger(engine)
+    except Exception:
+        log.exception("Bank ledger migration failed")

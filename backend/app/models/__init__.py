@@ -56,6 +56,7 @@ from app.models.finance import (  # noqa: F401
     Expense,
     ExpenseAllocation,
     CashflowCommitment,
+    BankTransaction,
     SystemSetting,
 )
 

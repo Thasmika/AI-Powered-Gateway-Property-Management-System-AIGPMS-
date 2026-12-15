@@ -206,6 +206,25 @@ class CashflowCommitment(Base):
     created_at          = Column(DateTime, default=datetime.utcnow)
 
 
+class BankTransaction(Base):
+    """
+    Bank movement with no other record in the system: cash deposits, withdrawals,
+    transfers between company accounts and bank charges.
+    """
+    __tablename__ = "bank_transactions"
+
+    transaction_id      = Column(String(36), primary_key=True, default=generate_uuid)
+    bank_account_id     = Column(String(36), ForeignKey("bank_accounts.account_id"), nullable=False, index=True)
+    to_account_id       = Column(String(36), ForeignKey("bank_accounts.account_id"), nullable=True, index=True)
+    transaction_type    = Column(String(30), nullable=False)  # Deposit | Withdrawal | Transfer | Bank Charge
+    transaction_date    = Column(Date, nullable=False)
+    amount              = Column(Numeric(14, 2), nullable=False)  # always positive
+    reference           = Column(String(100), nullable=True)
+    description         = Column(Text, nullable=True)
+    created_by          = Column(String(36), ForeignKey("users.user_id"), nullable=True)
+    created_at          = Column(DateTime, default=datetime.utcnow)
+
+
 class SystemSetting(Base):
     """
     Configurable system settings — including PDC alert thresholds.

@@ -86,6 +86,7 @@ const MainLayout: React.FC = () => {
       { text: 'PDC Issued',                icon: <PaymentIcon />,              path: '/pdc-issued',                roles: ['Managing Director', 'Accountant', 'Administrator'] },
 
       { text: 'Expenses & PV',             icon: <RequestQuoteIcon />,         path: '/expenses',                  roles: ['Managing Director', 'Accountant', 'Administrator'] },
+      { text: 'Bank Balances',             icon: <AccountBalanceIcon />,       path: '/bank-balances',             roles: ['Managing Director', 'Accountant', 'Administrator'] },
       { text: 'Loan Register',             icon: <AccountBalanceIcon />,       path: '/loans',                     roles: ['Managing Director', 'Accountant', 'Administrator'] },
       { text: 'Maintenance',               icon: <ConstructionIcon />,         path: '/maintenance',               roles: ['Managing Director', 'Accountant', 'Maintenance Staff', 'Administrator'] },
       { text: 'Labour Camp',               icon: <DomainIcon />,               path: '/labour-camp',               roles: ['Managing Director', 'Accountant', 'Camp Supervisor', 'Administrator'] },

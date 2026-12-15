@@ -54,6 +54,7 @@ import PDCIssuedDetail from './pages/pdc/PDCIssuedDetail';
 
 
 // Sprint 7 — Expenses, Finance & Loans
+import BankBalances from './pages/finance/BankBalances';
 import ExpensesAndPV from './pages/expenses/ExpensesAndPV';
 import ExpenseEntry from './pages/expenses/ExpenseEntry';
 import ExpenseDetail from './pages/expenses/ExpenseDetail';
@@ -380,6 +381,14 @@ const App: React.FC = () => {
 
 
               {/* ── Finance & Expenses ───────────────────────────────────── */}
+              <Route
+                path="bank-balances"
+                element={
+                  <ProtectedRoute allowedRoles={['Managing Director', 'Accountant', 'Administrator']}>
+                    <BankBalances />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="expenses"
                 element={

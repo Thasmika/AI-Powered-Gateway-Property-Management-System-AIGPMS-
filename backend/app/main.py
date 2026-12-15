@@ -5,7 +5,7 @@ import os
 from app.core.config import settings
 from app.database.session import engine, Base, SessionLocal
 from app.database.init_db import init_db
-from app.api.endpoints import auth, master_data, properties, title_deeds, investment, ownership, tenants, leases, receipts, pdc_received, pdc_issued, alerts, upload, ai, expenses, loans, maintenance, labourcamp, dashboard
+from app.api.endpoints import auth, master_data, properties, title_deeds, investment, ownership, tenants, leases, receipts, pdc_received, pdc_issued, alerts, upload, ai, expenses, loans, maintenance, labourcamp, dashboard, bank_ledger
 
 # ── Register ALL models with SQLAlchemy metadata ──────────────────────────────
 # This must happen BEFORE create_all() so every table is created on startup.
@@ -80,6 +80,7 @@ app.include_router(loans.router, prefix=f"{settings.API_V1_STR}/loans", tags=["F
 app.include_router(maintenance.router, prefix=f"{settings.API_V1_STR}/maintenance-tickets", tags=["Maintenance"])
 app.include_router(labourcamp.router, prefix=f"{settings.API_V1_STR}/labour-camp", tags=["Labour Camp"])
 app.include_router(dashboard.router, prefix=f"{settings.API_V1_STR}/dashboard", tags=["Dashboards"])
+app.include_router(bank_ledger.router, prefix=f"{settings.API_V1_STR}/bank-ledger", tags=["Bank Ledger"])
 # ── Health & Root ─────────────────────────────────────────────────────────────
 @app.get("/", tags=["Health"])
 def read_root():

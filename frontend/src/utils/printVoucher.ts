@@ -107,6 +107,10 @@ export const printPaymentVoucher = (v: any) => {
       <span class="value">${esc(currency)} ${fmtAmount(amount)}</span>
     </div>
     <div class="words"><b>Amount in words:</b> ${esc(amountToWords(amount, currency))}</div>
+    ${v.balance_after != null ? `<table class="fields">
+      ${row('Bank Balance Before', `${currency} ${fmtAmount(v.balance_before)}`)}
+      ${row('Bank Balance After', `${currency} ${fmtAmount(v.balance_after)}`)}
+    </table>` : ''}
     <div class="signs">
       <div>Prepared By</div>
       <div>Approved By</div>
@@ -265,18 +269,19 @@ export const printExpenseList = (expenses: any[], opts: ListOpts = {}) => {
 /** List of payment vouchers only (no expense detail). */
 export const printVoucherList = (vouchers: any[], opts: ListOpts = {}) => {
   const total = vouchers.reduce((s, v) => s + parseFloat(v.amount || 0), 0);
+  const bal = (b: number | null | undefined) => (b == null ? '—' : fmtAmount(b));
   const rows = vouchers.map((v, i) => `<tr>
       <td>${i + 1}</td><td>${esc(v.voucher_number)}</td><td>${esc(v.created_at ? formatDate(v.created_at) : '—')}</td>
       <td>${esc(v.expense_reference || '—')}</td><td>${esc(v.payee_name)}</td>
       <td>${esc(v.bank_name ? `${v.bank_name} (${v.bank_account_number || ''})` : '—')}</td><td>${esc(v.payment_method || '—')}</td>
-      <td>${esc(v.purpose || '—')}</td><td>${esc(v.approval_status)}</td><td class="num">${fmtAmount(v.amount)}</td></tr>`).join('');
+      <td>${esc(v.purpose || '—')}</td><td>${esc(v.approval_status)}</td><td class="num">${bal(v.balance_before)}</td><td class="num">${fmtAmount(v.amount)}</td><td class="num">${bal(v.balance_after)}</td></tr>`).join('');
   openPrintWindow('Payment Vouchers Report', `
     ${header('PAYMENT VOUCHERS REPORT', [`<b>Records</b> ${vouchers.length}`])}
     ${opts.filters ? `<div class="filters"><b>Filters:</b> ${esc(opts.filters)}</div>` : ''}
     <div class="summary"><div>Vouchers<b>${vouchers.length}</b></div><div>Total Paid<b>AED ${fmtAmount(total)}</b></div></div>
     <table class="list">
-      <thead><tr><th>No</th><th>Voucher #</th><th>Date</th><th>Expense #</th><th>Payee</th><th>Paid From</th><th>Method</th><th>Purpose</th><th>Status</th><th class="num">Amount (AED)</th></tr></thead>
+      <thead><tr><th>No</th><th>Voucher #</th><th>Date</th><th>Expense #</th><th>Payee</th><th>Paid From</th><th>Method</th><th>Purpose</th><th>Status</th><th class="num">Balance Before</th><th class="num">Amount (AED)</th><th class="num">Balance After</th></tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><td colspan="9">TOTAL</td><td class="num">${fmtAmount(total)}</td></tr></tfoot>
+      <tfoot><tr><td colspan="10">TOTAL</td><td class="num">${fmtAmount(total)}</td><td></td></tr></tfoot>
     </table>`, true);
 };

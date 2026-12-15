@@ -18,6 +18,7 @@ class RentalReceiptPaymentLineBase(BaseModel):
     rental_period_from: Optional[date] = None
     rental_period_to: Optional[date] = None
     receivable_id: Optional[str] = None
+    bank_account_id: Optional[str] = None  # company account receiving a Bank Transfer
     
     attachment_path: Optional[str] = None
     remarks: Optional[str] = None
@@ -112,6 +113,7 @@ class PDCReceivedResponse(BaseModel):
     received_by: Optional[str] = None
     current_cheque_location: Optional[str] = None
     deposit_bank_account: Optional[str] = None
+    deposit_bank_account_id: Optional[str] = None
     attachment_path: Optional[str] = None
     remarks: Optional[str] = None
     status: str

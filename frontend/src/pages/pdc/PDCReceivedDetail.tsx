@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import api from "../../services/api";
+import { chequeBalanceText } from "../../services/bankLedger";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import { formatDateTime } from "../../utils/dateUtils";
@@ -53,6 +54,7 @@ const PDCReceivedDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [pdc, setPdc] = useState<any>(null);
   const [action, setAction] = useState<string>("");
+  const [balanceMsg, setBalanceMsg] = useState("");
   const [actionData, setActionData] = useState<any>({});
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -148,6 +150,8 @@ const PDCReceivedDetail: React.FC = () => {
     e.preventDefault();
     try {
       await api.post(`/pdc-received/${id}/${action}`, actionData);
+      setBalanceMsg(action === "clear" || action === "return"
+        ? await chequeBalanceText(pdc.deposit_bank_account_id, pdc.pdc_receipt_reference, action) : "");
       setAction("");
       setActionData({});
       fetchPdc();
@@ -332,6 +336,8 @@ const PDCReceivedDetail: React.FC = () => {
           </Button>
         </Stack>
       </Paper>
+
+      {balanceMsg && <Alert severity="success" sx={{ mb: 3 }} onClose={() => setBalanceMsg("")}>{balanceMsg}</Alert>}
 
       {/* Action Forms */}
       {action && (

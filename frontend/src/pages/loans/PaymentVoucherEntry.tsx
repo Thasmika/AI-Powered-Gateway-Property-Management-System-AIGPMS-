@@ -18,6 +18,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { fetchVoucherBalances, fmtBalance, voucherBalanceText, withBalances } from '../../services/bankLedger';
 import { formatDate } from '../../utils/dateUtils';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
@@ -79,8 +80,11 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
   const fetchVouchers = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/loans/payment-vouchers', { params: { limit: 5000 } });
-      setVouchers(res.data);
+      const [res, balances] = await Promise.all([
+        api.get('/loans/payment-vouchers', { params: { limit: 5000 } }),
+        fetchVoucherBalances(),
+      ]);
+      setVouchers(withBalances(res.data, balances));
     } catch (e: any) {
       setError(e.response?.data?.detail || 'Failed to load payment vouchers');
     } finally {
@@ -102,10 +106,11 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
   const openNew = () => { setEditing(null); setFormOpen(true); };
   const openEdit = (v: any) => { setEditing(v); setFormOpen(true); };
 
-  const handleSaved = (_: any, isEdit: boolean) => {
+  const handleSaved = async (pv: any, isEdit: boolean) => {
     setFormOpen(false);
     setEditing(null);
-    setActionMsg({ type: 'success', text: isEdit ? 'Payment voucher updated successfully' : 'Payment voucher issued successfully' });
+    const balanceText = await voucherBalanceText(pv.voucher_id);
+    setActionMsg({ type: 'success', text: (isEdit ? 'Payment voucher updated successfully' : 'Payment voucher issued successfully') + balanceText });
     fetchVouchers();
     fetchMasters();
     onChanged?.();
@@ -180,7 +185,9 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
       'Purpose': v.purpose || '',
       'Payment Method': v.payment_method || '',
       'Currency': v.currency || 'AED',
+      'Bank Balance Before': v.balance_before ?? '',
       'Amount': parseFloat(v.amount || 0),
+      'Bank Balance After': v.balance_after ?? '',
       'Status': v.approval_status || '',
       'Notes': v.notes || '',
     }));
@@ -190,11 +197,13 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
     ws['!cols'] = headers.map(h => ({
       wch: Math.min(45, Math.max(h.length, ...rows.map(r => String(r[h] ?? '').length)) + 2),
     }));
-    const amountCol = headers.indexOf('Amount');
-    for (let r = 1; r <= rows.length; r++) {
-      const cell = ws[XLSX.utils.encode_cell({ r, c: amountCol })];
-      if (cell && cell.t === 'n') cell.z = '#,##0.00';
-    }
+    ['Bank Balance Before', 'Amount', 'Bank Balance After'].forEach(h => {
+      const c = headers.indexOf(h);
+      for (let r = 1; r <= rows.length; r++) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        if (cell && cell.t === 'n') cell.z = '#,##0.00';
+      }
+    });
     ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: headers.length - 1 } }) };
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Payment Vouchers');
@@ -228,7 +237,9 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
     ['Payee Type', viewTarget.payee_type || '—'],
     ['Paid From (Bank)', viewTarget.bank_name ? `${viewTarget.bank_name} — ${viewTarget.bank_account_name} (${viewTarget.bank_account_number})` : '—'],
     ['Payment Method', viewTarget.payment_method || '—'],
+    ['Bank Balance Before', `AED ${fmtBalance(viewTarget.balance_before)}`],
     ['Amount', `${viewTarget.currency || 'AED'} ${fmtAmount(viewTarget.amount)}`],
+    ['Bank Balance After', `AED ${fmtBalance(viewTarget.balance_after)}`],
     ['Purpose', viewTarget.purpose || '—'],
     ['Notes', viewTarget.notes || '—'],
     ['Created', viewTarget.created_at ? formatDate(viewTarget.created_at) : '—'],
@@ -392,7 +403,9 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
                 <TableCell>Bank</TableCell>
                 <TableCell>Purpose</TableCell>
                 <TableCell>Method</TableCell>
+                <TableCell align="right">Balance Before</TableCell>
                 <TableCell align="right">Amount (AED)</TableCell>
+                <TableCell align="right">Balance After</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Date</TableCell>
                 <TableCell align="center">Actions</TableCell>
@@ -401,7 +414,7 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} align="center" sx={{ py: 4, color: '#64748b' }}>
+                  <TableCell colSpan={13} align="center" sx={{ py: 4, color: '#64748b' }}>
                     {vouchers.length === 0 ? 'No payment vouchers yet' : 'No vouchers match the selected filters'}
                   </TableCell>
                 </TableRow>
@@ -418,7 +431,9 @@ const PaymentVoucherEntry: React.FC<Props> = ({ embedded = false, onChanged }) =
                   <TableCell sx={{ color: '#94a3b8', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{voucherBankLabel(v) || '—'}</TableCell>
                   <TableCell sx={{ color: '#94a3b8', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.purpose || '—'}</TableCell>
                   <TableCell sx={{ color: '#94a3b8' }}>{v.payment_method || '—'}</TableCell>
+                  <TableCell align="right" sx={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>{fmtBalance(v.balance_before)}</TableCell>
                   <TableCell align="right" sx={{ color: '#e2e8f0', fontWeight: 700 }}>{fmtAmount(v.amount)}</TableCell>
+                  <TableCell align="right" sx={{ color: v.balance_after < 0 ? '#f87171' : '#22c55e', fontWeight: 600, whiteSpace: 'nowrap' }}>{fmtBalance(v.balance_after)}</TableCell>
                   <TableCell>
                     <Chip size="small" label={v.approval_status} color={statusColors[v.approval_status] || 'default'} sx={{ fontWeight: 600, fontSize: '0.7rem' }} />
                   </TableCell>

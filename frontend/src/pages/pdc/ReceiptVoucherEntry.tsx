@@ -55,6 +55,11 @@ const ReceiptVoucherEntry: React.FC = () => {
   }]);
 
   const [error, setError] = useState('');
+  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
+
+  useEffect(() => {
+    api.get('/pdc-issued/bank-accounts').then(r => setBankAccounts(r.data)).catch(() => setBankAccounts([]));
+  }, []);
 
   useEffect(() => {
     const fetchLeases = async () => {
@@ -410,6 +415,24 @@ const ReceiptVoucherEntry: React.FC = () => {
                       </IconButton>
                     )}
                   </Grid>
+                  {line.instrument_type === 'Bank Transfer' && (
+                    <Grid item xs={12} sm={6}>
+                      <TextField
+                        fullWidth
+                        select
+                        required
+                        label="Received In (Company Bank Account)"
+                        size="small"
+                        sx={{ ...tfSx, minWidth: 320 }}
+                        value={(line as any).bank_account_id || ''}
+                        onChange={e => updateLine(idx, 'bank_account_id', e.target.value)}
+                      >
+                        {bankAccounts.map(b => (
+                          <MenuItem key={b.account_id} value={b.account_id}>{b.bank_name} — {b.account_name} ({b.account_number})</MenuItem>
+                        ))}
+                      </TextField>
+                    </Grid>
+                  )}
                 </Grid>
               </Box>
             ))}

@@ -10,7 +10,7 @@ from app.database.session import get_db
 from app.api.deps import get_current_active_user, require_roles
 from app.models.auth import User
 from app.models.pdc import (
-    RentalReceipt, RentalReceiptPaymentLine, PDCReceived, PDCReceivedStatusHistory
+    RentalReceipt, RentalReceiptPaymentLine, PDCReceived, PDCReceivedStatusHistory, BankAccount
 )
 from app.models.tenant import Lease, LeaseVersion
 from app.schemas.pdc import RentalReceiptCreate, RentalReceiptResponse
@@ -126,6 +126,11 @@ def create_receipt(
     for idx, line_in in enumerate(receipt_in.payment_lines, start=1):
         if line_in.amount <= 0:
             raise HTTPException(status_code=400, detail="Cheque amount must be greater than zero.")
+        if line_in.instrument_type == "Bank Transfer":
+            if not line_in.bank_account_id:
+                raise HTTPException(status_code=400, detail="Select the company bank account that received the transfer.")
+            if not db.query(BankAccount).filter(BankAccount.account_id == line_in.bank_account_id).first():
+                raise HTTPException(status_code=400, detail="Selected bank account not found")
             
         # Create line
         db_line = RentalReceiptPaymentLine(
@@ -141,6 +146,7 @@ def create_receipt(
             rental_period_from=line_in.rental_period_from,
             rental_period_to=line_in.rental_period_to,
             receivable_id=line_in.receivable_id,
+            bank_account_id=line_in.bank_account_id if line_in.instrument_type == "Bank Transfer" else None,
             attachment_path=line_in.attachment_path,
             remarks=line_in.remarks
         )

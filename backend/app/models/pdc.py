@@ -99,6 +99,8 @@ class RentalReceiptPaymentLine(Base):
     receivable_id       = Column(String(36), ForeignKey("lease_payment_schedules.schedule_id"), nullable=True)
     pdc_received_id     = Column(String(36), ForeignKey("pdc_received.pdc_received_id"), nullable=True)
 
+    # Company account the money arrived in (Bank Transfer only).
+    bank_account_id     = Column(String(36), ForeignKey("bank_accounts.account_id"), nullable=True)
     attachment_path     = Column(String(500), nullable=True)   # cheque image
     line_status         = Column(String(30), default="Active") # Active, Cancelled
     remarks             = Column(Text, nullable=True)
@@ -142,6 +144,7 @@ class PDCReceived(Base):
     received_by                 = Column(String(36), ForeignKey("users.user_id"), nullable=True)
     current_cheque_location     = Column(String(200), nullable=True)  # Safe, Bank, Finance Office
     deposit_bank_account        = Column(String(200), nullable=True)
+    deposit_bank_account_id     = Column(String(36), ForeignKey("bank_accounts.account_id"), nullable=True, index=True)
 
     # Scan / Image
     attachment_path             = Column(String(500), nullable=True)
@@ -253,6 +256,9 @@ class BankAccount(Base):
     iban                = Column(String(50), nullable=True)
     currency            = Column(String(10), default="AED")
     branch              = Column(String(200), nullable=True)
+    # Balance at the START of opening_balance_date; null = balance not tracked yet.
+    opening_balance      = Column(Numeric(16, 2), nullable=True)
+    opening_balance_date = Column(Date, nullable=True)
     status              = Column(String(20), default="Active")
     notes               = Column(Text, nullable=True)
     created_at          = Column(DateTime, default=datetime.utcnow)

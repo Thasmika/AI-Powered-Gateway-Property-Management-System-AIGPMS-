@@ -8,6 +8,8 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
 import api from '../services/api';
+import { fetchAccountBalances, fetchVoucherBalances, fmtBalance } from '../services/bankLedger';
+import type { AccountBalance } from '../services/bankLedger';
 
 export const PAYEE_TYPES = ['Supplier', 'Contractor', 'Bank', 'Loan Provider', 'Sister Company', 'Other'];
 export const PAYMENT_METHODS = ['Cheque', 'Transfer', 'PDC', 'Cash', 'Other'];
@@ -61,7 +63,18 @@ const PaymentVoucherDialog: React.FC<Props> = ({ open, onClose, onSaved, voucher
   const [dialogSaving, setDialogSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
 
+  const [accountBalances, setAccountBalances] = useState<AccountBalance[]>([]);
+  const [ownBefore, setOwnBefore] = useState<number | null>(null);
+
   const isEdit = !!voucher;
+
+  useEffect(() => {
+    if (!open) return;
+    setAccountBalances([]);
+    setOwnBefore(null);
+    fetchAccountBalances().then(setAccountBalances).catch(() => setAccountBalances([]));
+    if (voucher) fetchVoucherBalances().then(b => setOwnBefore(b[voucher.voucher_id]?.before ?? null));
+  }, [open, voucher]);
 
   useEffect(() => {
     if (!open) return;
@@ -194,6 +207,14 @@ const PaymentVoucherDialog: React.FC<Props> = ({ open, onClose, onSaved, voucher
     } finally { setDialogSaving(false); }
   };
 
+  // Bank balance before/after this payment. A voucher edited on its own account keeps its place in
+  // the history; otherwise the payment comes after everything already recorded on the account.
+  const account = accountBalances.find(a => a.account_id === form.bank_account_id) || null;
+  const sameAccount = isEdit && voucher.bank_account_id === form.bank_account_id;
+  const beforeOpening = sameAccount && ownBefore == null && account?.current_balance != null;
+  const balanceBefore = sameAccount ? ownBefore : account?.current_balance ?? null;
+  const balanceAfter = balanceBefore == null ? null : balanceBefore - (parseFloat(form.amount) || 0);
+
   const bankMissing = !!error && !form.bank_account_id && form.payment_method !== 'Cash';
   // Expenses that can still take a payment, plus the one currently selected.
   const expenseOptions = expenses.filter(e => e.expense_id === form.expense_id || parseFloat(e.balance_amount || 0) > 0);
@@ -288,6 +309,37 @@ const PaymentVoucherDialog: React.FC<Props> = ({ open, onClose, onSaved, voucher
                 error={available != null && parseFloat(form.amount || '0') > available + 0.005}
                 sx={inputSx} />
             </Grid>
+            {account && (
+              <Grid size={12}>
+                {balanceBefore == null || balanceAfter == null ? (
+                  <Alert severity="info">
+                    {beforeOpening
+                      ? "This payment is dated before the account's opening balance, so it does not change the current balance."
+                      : 'Opening balance is not set for this bank account. Set it in Bank Balances to see the balance before and after payments.'}
+                  </Alert>
+                ) : (
+                  <Box sx={{ border: `1px solid ${balanceAfter < 0 ? 'rgba(239,68,68,0.5)' : 'rgba(34,197,94,0.35)'}`, borderRadius: 1.5, p: 1.5 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+                      {([
+                        ['Bank balance before', fmtBalance(balanceBefore), '#e2e8f0'],
+                        ['This payment', `− ${fmtBalance(parseFloat(form.amount) || 0)}`, '#f59e0b'],
+                        ['Bank balance after', fmtBalance(balanceAfter), balanceAfter < 0 ? '#f87171' : '#22c55e'],
+                      ] as const).map(([label, value, color]) => (
+                        <Box key={label}>
+                          <Typography variant="caption" sx={{ color: '#94a3b8' }}>{label}</Typography>
+                          <Typography sx={{ color, fontWeight: 700 }}>AED {value}</Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                    {balanceAfter < 0 && (
+                      <Typography variant="body2" sx={{ color: '#f87171', mt: 1 }}>
+                        This payment is more than the balance in this account. You can still save it.
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+              </Grid>
+            )}
             <Grid size={12}><TextField fullWidth label="Purpose" value={form.purpose} onChange={e => setForm(f => ({ ...f, purpose: e.target.value }))} sx={inputSx} /></Grid>
             <Grid size={12}><TextField fullWidth label="Notes" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} sx={inputSx} /></Grid>
           </Grid>

@@ -14,6 +14,7 @@ import PieChartIcon from '@mui/icons-material/PieChart';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { fetchVoucherBalances, fmtBalance, voucherBalanceText, withBalances } from '../../services/bankLedger';
 import { formatDate } from '../../utils/dateUtils';
 import PdfExportButton from '../../components/PdfExportButton';
 import PaymentVoucherDialog, { fmtAmount } from '../../components/PaymentVoucherDialog';
@@ -48,8 +49,8 @@ const ExpenseDetail: React.FC = () => {
   const fetchExpense = async () => {
     setLoading(true);
     try {
-      const res = await api.get(`/expenses/${expenseId}`);
-      setExpense(res.data);
+      const [res, balances] = await Promise.all([api.get(`/expenses/${expenseId}`), fetchVoucherBalances()]);
+      setExpense({ ...res.data, payment_vouchers: withBalances(res.data.payment_vouchers || [], balances) });
     } catch (e: any) {
       setError(e.response?.data?.detail || 'Failed to load expense');
     } finally {
@@ -299,7 +300,9 @@ const ExpenseDetail: React.FC = () => {
                   <TableCell>Payee</TableCell>
                   <TableCell>Paid From</TableCell>
                   <TableCell>Method</TableCell>
+                  <TableCell align="right">Balance Before</TableCell>
                   <TableCell align="right">Amount (AED)</TableCell>
+                  <TableCell align="right">Balance After</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell align="center" data-pdf-ignore>Actions</TableCell>
                 </TableRow>
@@ -313,7 +316,9 @@ const ExpenseDetail: React.FC = () => {
                     <TableCell>{v.payee_name}</TableCell>
                     <TableCell>{v.bank_name ? `${v.bank_name} (${v.bank_account_number || ''})` : '—'}</TableCell>
                     <TableCell>{v.payment_method || '—'}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{fmtBalance(v.balance_before)}</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700 }}>{fmtAmount(v.amount)}</TableCell>
+                    <TableCell align="right" sx={{ color: v.balance_after < 0 ? '#f87171 !important' : '#22c55e !important', fontWeight: 600, whiteSpace: 'nowrap' }}>{fmtBalance(v.balance_after)}</TableCell>
                     <TableCell><Chip size="small" label={v.approval_status} color={statusColors[v.approval_status] || 'default'} sx={{ fontWeight: 600, fontSize: '0.68rem' }} /></TableCell>
                     <TableCell align="center" data-pdf-ignore>
                       <Tooltip title="Print"><IconButton size="small" onClick={() => printPaymentVoucher(v)} sx={{ color: '#22c55e' }}><PrintIcon fontSize="small" /></IconButton></Tooltip>
@@ -334,9 +339,10 @@ const ExpenseDetail: React.FC = () => {
         expense={expense}
         voucher={pvEditing}
         onClose={() => setPvOpen(false)}
-        onSaved={(pv, isEdit) => {
+        onSaved={async (pv, isEdit) => {
           setPvOpen(false);
-          setActionMsg({ type: 'success', text: isEdit ? `Payment voucher ${pv.voucher_number} updated` : `Payment voucher ${pv.voucher_number} issued` });
+          const balanceText = await voucherBalanceText(pv.voucher_id);
+          setActionMsg({ type: 'success', text: `Payment voucher ${pv.voucher_number} ${isEdit ? 'updated' : 'issued'}${balanceText}` });
           fetchExpense();
         }}
       />

@@ -24,6 +24,7 @@ import dayjs from 'dayjs';
 import * as XLSX from 'xlsx';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { fetchVoucherBalances, fmtBalance, voucherBalanceText, withBalances } from '../../services/bankLedger';
 import { formatDate } from '../../utils/dateUtils';
 import { printPaymentVoucher, printExpense, printExpenseList, printVoucherList } from '../../utils/printVoucher';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
@@ -86,8 +87,11 @@ const ExpensesAndPV: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get('/expenses', { params: { limit: 5000 } });
-      setExpenses(res.data);
+      const [res, balances] = await Promise.all([
+        api.get('/expenses', { params: { limit: 5000 } }),
+        fetchVoucherBalances(),
+      ]);
+      setExpenses(res.data.map((e: any) => ({ ...e, payment_vouchers: withBalances(e.payment_vouchers || [], balances) })));
     } catch (e: any) {
       setError(e.response?.data?.detail || 'Failed to load expenses');
     } finally {
@@ -142,9 +146,10 @@ const ExpensesAndPV: React.FC = () => {
   const openAddPV = (exp: any) => { setPvExpense(exp); setPvEditing(null); setPvOpen(true); };
   const openEditPV = (exp: any, pv: any) => { setPvExpense(exp); setPvEditing(pv); setPvOpen(true); };
 
-  const handlePvSaved = (pv: any, isEdit: boolean) => {
+  const handlePvSaved = async (pv: any, isEdit: boolean) => {
     setPvOpen(false);
-    setMsg({ type: 'success', text: isEdit ? `Payment voucher ${pv.voucher_number} updated` : `Payment voucher ${pv.voucher_number} issued under ${pv.expense_reference || 'expense'}` });
+    const balanceText = await voucherBalanceText(pv.voucher_id);
+    setMsg({ type: 'success', text: (isEdit ? `Payment voucher ${pv.voucher_number} updated` : `Payment voucher ${pv.voucher_number} issued under ${pv.expense_reference || 'expense'}`) + balanceText });
     if (pv.expense_id) setExpanded(prev => new Set(prev).add(pv.expense_id));
     fetchExpenses();
   };
@@ -181,13 +186,14 @@ const ExpensesAndPV: React.FC = () => {
         'Category': categories[e.category_id] || '', 'Property': properties[e.property_id] || '',
         'Description / Purpose': e.description || '', 'Bank': '', 'Method': e.payment_method || '',
         'Expense Total': parseFloat(e.total_amount || 0), 'PV Amount': '', 'Paid': parseFloat(e.paid_amount || 0),
-        'Balance': parseFloat(e.balance_amount || 0), 'Status': e.payment_status,
+        'Balance': parseFloat(e.balance_amount || 0), 'Bank Balance Before': '', 'Bank Balance After': '', 'Status': e.payment_status,
       });
       (e.payment_vouchers || []).forEach((v: any, j: number) => rows.push({
         'No': `${i + 1}.${j + 1}`, 'Type': 'PV', 'Reference': v.voucher_number, 'Class': '',
         'Date': v.created_at ? formatDate(v.created_at) : '', 'Payee': v.payee_name, 'Category': '', 'Property': '',
         'Description / Purpose': v.purpose || '', 'Bank': v.bank_name ? `${v.bank_name} (${v.bank_account_number || ''})` : '',
         'Method': v.payment_method || '', 'Expense Total': '', 'PV Amount': parseFloat(v.amount || 0), 'Paid': '', 'Balance': '',
+        'Bank Balance Before': v.balance_before ?? '', 'Bank Balance After': v.balance_after ?? '',
         'Status': v.approval_status,
       }));
     });
@@ -195,7 +201,7 @@ const ExpensesAndPV: React.FC = () => {
     const headers = Object.keys(rows[0]);
     const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
     ws['!cols'] = headers.map(h => ({ wch: Math.min(45, Math.max(h.length, ...rows.map(r => String(r[h] ?? '').length)) + 2) }));
-    ['Expense Total', 'PV Amount', 'Paid', 'Balance'].forEach(h => {
+    ['Expense Total', 'PV Amount', 'Paid', 'Balance', 'Bank Balance Before', 'Bank Balance After'].forEach(h => {
       const c = headers.indexOf(h);
       for (let r = 1; r <= rows.length; r++) {
         const cell = ws[XLSX.utils.encode_cell({ r, c })];
@@ -249,7 +255,8 @@ const ExpensesAndPV: React.FC = () => {
         `   PV: ${v.voucher_number}`,
         v.created_at ? formatDate(v.created_at) : '-',
         v.payee_name || '-',
-        [v.purpose, v.bank_name ? `Bank: ${v.bank_name} (${v.bank_account_number || ''})` : '', v.payment_method ? `Method: ${v.payment_method}` : '']
+        [v.purpose, v.bank_name ? `Bank: ${v.bank_name} (${v.bank_account_number || ''})` : '', v.payment_method ? `Method: ${v.payment_method}` : '',
+          v.balance_after != null ? `Bank balance: ${fmtBalance(v.balance_before)} -> ${fmtBalance(v.balance_after)}` : '']
           .filter(Boolean).join('\n') || '-',
         '',
         fmtAmount(v.amount),
@@ -290,7 +297,9 @@ const ExpensesAndPV: React.FC = () => {
     ['Payee Type', pvView.payee_type || '—'],
     ['Paid From (Bank)', pvView.bank_name ? `${pvView.bank_name} — ${pvView.bank_account_name} (${pvView.bank_account_number})` : '—'],
     ['Payment Method', pvView.payment_method || '—'],
+    ['Bank Balance Before', `AED ${fmtBalance(pvView.balance_before)}`],
     ['Amount', `${pvView.currency || 'AED'} ${fmtAmount(pvView.amount)}`],
+    ['Bank Balance After', `AED ${fmtBalance(pvView.balance_after)}`],
     ['Purpose', pvView.purpose || '—'],
     ['Notes', pvView.notes || '—'],
     ['Created', pvView.created_at ? formatDate(pvView.created_at) : '—'],
@@ -315,7 +324,9 @@ const ExpensesAndPV: React.FC = () => {
                 <TableCell>Paid From</TableCell>
                 <TableCell>Method</TableCell>
                 <TableCell>Purpose</TableCell>
+                <TableCell align="right">Balance Before</TableCell>
                 <TableCell align="right">Amount (AED)</TableCell>
+                <TableCell align="right">Balance After</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="center">Actions</TableCell>
               </TableRow>
@@ -330,7 +341,9 @@ const ExpensesAndPV: React.FC = () => {
                   <TableCell sx={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>{v.bank_name ? `${v.bank_name} (${v.bank_account_number || ''})` : '—'}</TableCell>
                   <TableCell sx={{ color: '#94a3b8' }}>{v.payment_method || '—'}</TableCell>
                   <TableCell sx={{ color: '#94a3b8', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.purpose || '—'}</TableCell>
+                  <TableCell align="right" sx={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>{fmtBalance(v.balance_before)}</TableCell>
                   <TableCell align="right" sx={{ color: '#e2e8f0', fontWeight: 700 }}>{fmtAmount(v.amount)}</TableCell>
+                  <TableCell align="right" sx={{ color: v.balance_after < 0 ? '#f87171' : '#22c55e', fontWeight: 600, whiteSpace: 'nowrap' }}>{fmtBalance(v.balance_after)}</TableCell>
                   <TableCell><Chip size="small" label={v.approval_status} color={pvStatusColor[v.approval_status] || 'default'} sx={{ fontWeight: 600, fontSize: '0.66rem', height: 20 }} /></TableCell>
                   <TableCell align="center">
                     <Stack direction="row" spacing={0.25} justifyContent="center">
